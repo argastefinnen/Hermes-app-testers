@@ -1,0 +1,30 @@
+# XcodeGen spec for Materialkalkylator (SwiftPM/xtool app, no Xcode project in its repo).
+# build.sh copies this into the app checkout and builds a Simulator .app from it.
+# Mirrors what xtool puts in the .ipa's Info.plist (portrait, UILaunchScreen, iPhone + iPad).
+name: Materialkalkylator
+options:
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  MaterialCore:
+    path: Core
+targets:
+  Materialkalkylator:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/Materialkalkylator
+    dependencies:
+      - package: MaterialCore
+        product: MaterialCore
+    settings:
+      base:
+        PRODUCT_NAME: Materialkalkylator
+        PRODUCT_BUNDLE_IDENTIFIER: se.pelto.materialkalkylator
+        INFOPLIST_FILE: Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: NO
