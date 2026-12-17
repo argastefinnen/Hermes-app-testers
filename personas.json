@@ -427,8 +427,8 @@
     "goal": "Get quick material figures for three walls (Puts, Murbruk, Stenar) between two deliveries, with as few taps as possible, and move on to the next wall without old values sneaking in.",
     "locale": "sv-SE",
     "geo": [
-      59.2627,
-      18.0099
+      59.3293,
+      18.0686
     ],
     "device": {
       "simulator": "iPhone 17 Pro Max",
@@ -444,8 +444,8 @@
     "goal": "Calculate several walls with L x H and openings, find them again in Senaste, delete one with a swipe, and save the right ones to a project, then check the project's totals.",
     "locale": "sv-SE",
     "geo": [
-      59.2627,
-      18.0099
+      59.3293,
+      18.0686
     ],
     "device": {
       "simulator": "iPhone 17 Pro Max",
