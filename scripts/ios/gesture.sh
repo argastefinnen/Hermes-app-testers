@@ -10,6 +10,20 @@ size() {
 f=sorted(glob.glob('results/**/*.png',recursive=True),key=os.path.getmtime)
 print(Image.open(f[-1]).size[1] if f else 844)" 2>/dev/null || echo 844)
 }
+# Hermes: an AXe refusal sends nothing, so one retry is safe; its --verbose receipt goes to
+# results/<persona>/axe-errors.log so the next refusal shows its reason (run 49984200063).
+axe() {
+  local err; err=$(mktemp)
+  if command axe "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+  cat "$err" >&2
+  if grep -q "No input was sent" "$err"; then
+    { date -u +%T; echo "axe $*"; cat "$err"; } >> "results/${PERSONA:-agent}/axe-errors.log"
+    sleep 2; rm -f "$err"
+    command axe "$@" --verbose 2>>"results/${PERSONA:-agent}/axe-errors.log" && { echo "(retry went through)"; return 0; }
+    echo "retry refused too: see results/${PERSONA:-agent}/axe-errors.log" >&2; return 1
+  fi
+  rm -f "$err"; return 1
+}
 case "${1:-}" in
   tap) axe tap -x "$2" -y "$3" --udid "$UDID" ;;
   long-press) axe touch -x "$2" -y "$3" --down --up --delay 1 --udid "$UDID" ;;

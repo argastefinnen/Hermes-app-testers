@@ -13,6 +13,7 @@ Run with the repo's venv (PyNaCl seals secrets): .venv/bin/python tools/gh-teste
   runs                        last 5 runs of agent-testers.yml
   run ID                      jobs of a run, with status and duration
   download ID OUTDIR          download the run's results-* artifacts (encrypted zips)
+  log JOBID OUTFILE           save one job's (public) log
 """
 import base64, json, os, sys, urllib.request, urllib.error
 
@@ -116,6 +117,11 @@ elif cmd == "download":
         p = os.path.join(out, a["name"] + ".zip")
         open(p, "wb").write(data)
         print(p, len(data))
+elif cmd == "log":
+    c, loc = api("GET", f"{R}/actions/jobs/{args[0]}/logs", raw=True)
+    data = urllib.request.urlopen(urllib.request.Request(loc, headers={"User-Agent": "hermes-gh-testers"}), timeout=120).read()
+    open(args[1], "wb").write(data)
+    print(args[1], len(data))
 else:
     print(__doc__)
     sys.exit(2)
