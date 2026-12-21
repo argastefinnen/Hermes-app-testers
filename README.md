@@ -17,6 +17,9 @@ read-only deploy key.
   takes `ssh-key: secrets.SOURCE_DEPLOY_KEY` (read-only deploy key of the app repo), and AXe
   is pinned to 2.2.0 (sha256-checked), because 2.3.0 refused nearly every tap on the iOS 26.2
   simulators (run 49984200063).
+- `.github/workflows/app-checks.yml`: scripted checks without AI (no model credit): runs the private app
+  repo's own `tools/ci/core.sh` (Linux) and `tools/ci/ui.sh` (simulators), output encrypted. Start with
+  `tools/gh-testers checks source_repo=... ref=<sha> core=true ui=true`.
 - `apps/materialkalkylator/`: `project.yml` (XcodeGen) + `build.sh`, which build a
   Simulator `.app` from the SwiftPM/xtool project. The app repo itself is unchanged.
 - `briefs/materialkalkylator.md`: the testers' mission (one site workflow end to end).

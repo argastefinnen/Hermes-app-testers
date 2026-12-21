@@ -1,0 +1,96 @@
+# Hermes: scripted checks of a private app, no AI and no model credit.
+# The scripts live in the app repo (tools/ci/core.sh and tools/ci/ui.sh); this only gives them a runner.
+# Their output is encrypted with results_public.pem before upload, because this repo's logs are public:
+# nothing they print goes to the log. Dispatch: tools/gh-testers checks <k=v...>
+name: App checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_repo:
+        description: owner/name of the app repo
+        required: true
+      ref:
+        description: Branch, tag or full SHA of the app repo
+        default: ""
+      core:
+        description: Core tests and version comparison (Linux)
+        type: boolean
+        default: true
+      ui:
+        description: Scripted taps and pictures on simulators (macOS)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    if: inputs.core
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.source_repo }}
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          path: src
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Core checks (output kept private)
+        run: mkdir -p results/core && bash src/tools/ci/core.sh results/core > results/core/run.log 2>&1
+      - name: Restore the workflow's own scripts
+        if: always()
+        run: git checkout -- scripts results_public.pem
+      - name: Encrypt results
+        if: always()
+        run: bash scripts/encrypt_results.sh core
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results-core, path: results.enc/, retention-days: 14 }
+
+  ui:
+    if: inputs.ui
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.source_repo }}
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          path: src
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Latest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Tools (AXe, Pillow)
+        run: |
+          # The same pinned AXe as agent-testers.yml; the reason is there
+          V=2.2.0; SHA=66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1
+          curl -fsSL -o "$RUNNER_TEMP/axe.tgz" "https://github.com/cameroncooke/AXe/releases/download/v$V/AXe-macOS-homebrew-v$V.tar.gz"
+          echo "$SHA  $RUNNER_TEMP/axe.tgz" | shasum -a 256 -c -
+          mkdir -p "$HOME/axe" && tar xzf "$RUNNER_TEMP/axe.tgz" -C "$HOME/axe"
+          codesign --force --sign - --timestamp=none "$HOME/axe/Frameworks/FBControlCore.framework" \
+            "$HOME/axe/Frameworks/FBSimulatorControl.framework" "$HOME/axe/axe"
+          printf '#!/bin/bash\nexec "%s/axe/axe" "$@"\n' "$HOME" > /opt/homebrew/bin/axe
+          chmod +x /opt/homebrew/bin/axe && axe --version
+          python3 -m pip install -q --break-system-packages pillow
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+      - name: Taps and pictures (output kept private)
+        run: mkdir -p results/ui && bash src/tools/ci/ui.sh results/ui . > results/ui/run.log 2>&1
+      - name: Restore the workflow's own scripts
+        if: always()
+        run: git checkout -- scripts results_public.pem
+      - name: Encrypt results
+        if: always()
+        run: bash scripts/encrypt_results.sh ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results-ui, path: results.enc/, retention-days: 14 }

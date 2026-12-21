@@ -10,7 +10,8 @@ Run with the repo's venv (PyNaCl seals secrets): .venv/bin/python tools/gh-teste
   secrets                     list secret names
   deploy-key TITLE PUBFILE    add a READ-ONLY deploy key to Hermes-materialkalkylator-app
   dispatch k=v [k=v ...]      run agent-testers.yml on main with these inputs
-  runs                        last 5 runs of agent-testers.yml
+  checks k=v [k=v ...]        run app-checks.yml on main: scripted checks, no AI
+  runs [checks]               last 5 runs of agent-testers.yml (or app-checks.yml)
   run ID                      jobs of a run, with status and duration
   download ID OUTDIR          download the run's results-* artifacts (encrypted zips)
   log JOBID OUTFILE           save one job's (public) log
@@ -21,6 +22,7 @@ OWNER = "argastefinnen"
 REPO = "Hermes-app-testers"
 APP_REPO = "Hermes-materialkalkylator-app"
 WF = "agent-testers.yml"
+CHECKS = "app-checks.yml"
 ALLOWED_SECRETS = {"CLAUDE_CODE_OAUTH_TOKEN", "ARTIFACT_PASSPHRASE", "SOURCE_DEPLOY_KEY"}
 
 
@@ -88,12 +90,14 @@ elif cmd == "deploy-key":
         sys.exit("gh-testers: expected an ssh-ed25519 public key")
     c, r = api("POST", f"/repos/{OWNER}/{APP_REPO}/keys", {"title": title, "key": pub, "read_only": True})
     print(f"deploy key {r.get('id')} on {APP_REPO}: HTTP {c}, read_only={r.get('read_only')}")
-elif cmd == "dispatch":
+elif cmd in ("dispatch", "checks"):
     inputs = dict(a.split("=", 1) for a in args)
-    c, _ = api("POST", f"{R}/actions/workflows/{WF}/dispatches", {"ref": "main", "inputs": inputs})
-    print(f"dispatch: HTTP {c}")
+    wf = CHECKS if cmd == "checks" else WF
+    c, _ = api("POST", f"{R}/actions/workflows/{wf}/dispatches", {"ref": "main", "inputs": inputs})
+    print(f"{cmd}: HTTP {c}")
 elif cmd == "runs":
-    _, r = api("GET", f"{R}/actions/workflows/{WF}/runs?per_page=5")
+    wf = CHECKS if args[:1] == ["checks"] else WF
+    _, r = api("GET", f"{R}/actions/workflows/{wf}/runs?per_page=5")
     for x in r["workflow_runs"]:
         print(x["id"], x["status"], x["conclusion"], x["created_at"], x["html_url"])
 elif cmd == "run":
